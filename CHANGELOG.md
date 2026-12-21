@@ -1,6 +1,95 @@
 # Changelog
 
 ---
+## [5.2.5](https://github.com/jdx/mise-action/compare/v5.2.4..v5.2.5) - 2026-10-30
+
+### 🔍 Other Changes
+
+- bump versions (#710) by [@deining](https://github.com/deining) in [#710](https://github.com/jdx/mise-action/pull/710)
+
+---
+## [5.2.4](https://github.com/jdx/mise-action/compare/v5.2.3..v5.2.4) - 2026-10-27
+
+### 🐛 Bug Fixes
+
+- **(cache)** reuse signed checksums saved with a cached mise (#708) by [@jdx](https://github.com/jdx) in [#708](https://github.com/jdx/mise-action/pull/708)
+
+---
+## [5.2.3](https://github.com/jdx/mise-action/compare/v5.2.2..v5.2.3) - 2026-10-24
+
+### 🐛 Bug Fixes
+
+- **(cache)** hash mise config files without walking the workspace (#703) by [@jdx](https://github.com/jdx) in [#703](https://github.com/jdx/mise-action/pull/703)
+
+---
+## [5.2.2](https://github.com/jdx/mise-action/compare/v5.2.1..v5.2.2) - 2026-10-21
+
+### 🐛 Bug Fixes
+
+- hash conf.d config fragments in cache key (#698) by [@rileymichael](https://github.com/rileymichael) in [#698](https://github.com/jdx/mise-action/pull/698)
+
+### New Contributors
+
+* @rileymichael made their first contribution in [#698](https://github.com/jdx/mise-action/pull/698)
+
+---
+## [5.2.1](https://github.com/jdx/mise-action/compare/v5.2.0..v5.2.1) - 2026-10-19
+
+### 🐛 Bug Fixes
+
+- require the signed packslip for mise 2026.9.3 and later (#695) by [@jdx](https://github.com/jdx) in [#695](https://github.com/jdx/mise-action/pull/695)
+
+---
+## [5.2.0](https://github.com/jdx/mise-action/compare/v5.1.2..v5.2.0) - 2026-10-16
+
+### 🚀 Features
+
+- **(cache)** rebuild the cache every 30 days by default (#689) by [@jdx](https://github.com/jdx) in [#689](https://github.com/jdx/mise-action/pull/689)
+- **(cache)** retry throttled cache restores and saves (#692) by [@jdx](https://github.com/jdx) in [#692](https://github.com/jdx/mise-action/pull/692)
+- verify the mise binary against its signed packslip (#693) by [@jdx](https://github.com/jdx) in [#693](https://github.com/jdx/mise-action/pull/693)
+
+### 🐛 Bug Fixes
+
+- export the PATH entries mise reports with mise env --paths (#685) by [@jdx](https://github.com/jdx) in [#685](https://github.com/jdx/mise-action/pull/685)
+
+### 🔍 Other Changes
+
+- Use monorepo install when configured (#679) by [@zeitlinger](https://github.com/zeitlinger) in [#679](https://github.com/jdx/mise-action/pull/679)
+- Change minimum age for auto-merging release PRs by [@jdx](https://github.com/jdx) in [b511e8d](https://github.com/jdx/mise-action/commit/b511e8dec14aeeaeeac996371d336fcc5d0a6bed)
+
+### 📚 Documentation
+
+- tell release workflows not to use the cache (#682) by [@jdx](https://github.com/jdx) in [#682](https://github.com/jdx/mise-action/pull/682)
+- explain caching mise downloads instead of installs (#686) by [@zeitlinger](https://github.com/zeitlinger) in [#686](https://github.com/jdx/mise-action/pull/686)
+- use resolved Windows downloads cache path (#690) by [@zeitlinger](https://github.com/zeitlinger) in [#690](https://github.com/jdx/mise-action/pull/690)
+
+### ⚙️ Miscellaneous Tasks
+
+- stop restoring caches in release jobs (#683) by [@jdx](https://github.com/jdx) in [#683](https://github.com/jdx/mise-action/pull/683)
+- replace prettier with oxfmt (#694) by [@jdx](https://github.com/jdx) in [#694](https://github.com/jdx/mise-action/pull/694)
+
+---
+## [5.1.2](https://github.com/jdx/mise-action/compare/v5.1.1..v5.1.2) - 2026-10-12
+
+### 🐛 Bug Fixes
+
+- continue with the existing mise when auto-update cannot replace it (#665) by [@jdx](https://github.com/jdx) in [#665](https://github.com/jdx/mise-action/pull/665)
+- export mise_dir as MISE_DATA_DIR so mise installs tools there (#672) by [@jdx](https://github.com/jdx) in [#672](https://github.com/jdx/mise-action/pull/672)
+
+### 📚 Documentation
+
+- explain MISE_ENABLE_TOOLS in GitHub Actions (#667) by [@zeitlinger](https://github.com/zeitlinger) in [#667](https://github.com/jdx/mise-action/pull/667)
+- update the Rust cache section for mise 2026.9.2 (#670) by [@jdx](https://github.com/jdx) in [#670](https://github.com/jdx/mise-action/pull/670)
+
+### ⚙️ Miscellaneous Tasks
+
+- **(ci)** update pr-closer to v1.3.0 by [@jdx](https://github.com/jdx) in [076ebfb](https://github.com/jdx/mise-action/commit/076ebfb79b60ee1ddabb50019a55a03b1dbd1ec9)
+- **(ci)** lint workflows with jactionlint (#673) by [@jdx](https://github.com/jdx) in [#673](https://github.com/jdx/mise-action/pull/673)
+- **(ci)** switch to jactionlint v2 and drop zizmor (#674) by [@jdx](https://github.com/jdx) in [#674](https://github.com/jdx/mise-action/pull/674)
+- update pr-closer policy by [@jdx](https://github.com/jdx) in [88f13e0](https://github.com/jdx/mise-action/commit/88f13e0475d8b553967dd3816a34b6dcd3344c35)
+- fix the upload-artifact version comment (#671) by [@jdx](https://github.com/jdx) in [#671](https://github.com/jdx/mise-action/pull/671)
+
+---
 ## [5.1.1](https://github.com/jdx/mise-action/compare/v5.1.0..v5.1.1) - 2026-10-04
 
 ### 🐛 Bug Fixes
