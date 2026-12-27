@@ -25,11 +25,13 @@ jobs:
           bootstrap_skip: "tools,task" # [default: ""] comma-separated parts to skip when bootstrapping
           bootstrap_args: "--yes" # [default: ""] additional arguments to `mise bootstrap`
           cache: true # [default: true] cache mise using GitHub's cache
+          cache_tasks: false # [default: false] also cache mise's task artifacts (experimental), saved in the post step
           cache_restore_retry_budget: 60s # [default: 0s] keep retrying a cache restore throttled with HTTP 429 for up to this long
           cache_save_retry_budget: 60s # [default: 0s] same, for cache saves
           cache_save_post: false # [default: false] save the cache in the post step, after later steps install more tools
           experimental: true # [default: false] enable experimental features
           log_level: debug # [default: info] log level
+          mise_env: ci # [default: ""] export MISE_ENV for the action and later steps
           # automatically write this .tool-versions file
           tool_versions: |
             shellcheck 0.11.0
@@ -41,7 +43,7 @@ jobs:
           reshim: false # [default: false] run `mise reshim -f`
           env: true # [default: true] export mise environment variables
           export_path: true # [default: true] add mise PATH entries to subsequent steps
-          github_token: ${{ secrets.GITHUB_TOKEN }} # [default: ${{ github.token }}] GitHub token for API authentication
+          github_token: ${{ secrets.GITHUB_TOKEN }} # [default: ${{ github.token }} on github.com] GitHub token for API authentication
       - run: shellcheck scripts/*.sh
   test:
     runs-on: ubuntu-latest
@@ -61,6 +63,39 @@ newer release is available, set `auto_update: true`. The updated binary is cache
 separately by version, so mise is downloaded once per release rather than on every
 run. Pinning `version` remains the way to upgrade deliberately.
 
+To keep following the cache but rule out releases you know are broken for your
+workflow, set `min_version`:
+
+```yaml
+- uses: jdx/mise-action@v5
+  with:
+    min_version: 2026.12.0
+```
+
+A cached mise older than `min_version` is replaced with the newest release that
+`minimum_release_age` allows, or with `min_version` itself when that release is
+older. A cached mise at or above `min_version` is kept as before. Setting
+`version` to a release older than `min_version` fails the step.
+
+This also lets one release through `minimum_release_age` early. If mise
+2026.12.0 shipped an hour ago, `min_version: 2026.12.0` installs it now, and
+releases after it still wait out the age as usual.
+
+### Oldest mise without a pinned `version`
+
+With `version` unset, the action never installs or keeps a mise older than
+2025.11.11, the first release with `--locked`. The release index that picks an
+unpinned mise is not signed, and an older mise would quietly turn off the
+locked install for a `mise.lock`. If the index selects an older release (after
+any raise to `min_version`), the step fails; set `version` to install that
+release on purpose. A cached mise older than 2025.11.11 is updated the same way
+as one older than `min_version`. A pinned `version` is not held to this.
+
+Releases from before 2024.12.24 have no signed checksums. The action installs
+one without them only when `version` pins that exact release, and warns. A
+release picked from the index always needs signed checksums or a signed
+packslip.
+
 ## Minimum Release Age
 
 By default, the action installs the newest stable mise release that is at least
@@ -79,9 +114,48 @@ takes precedence over `minimum_release_age` and can install a release immediatel
 Set `minimum_release_age: 0s` to select the latest stable release without a delay.
 Release selection reads the public CDN release index and does not consume GitHub
 API quota. If the index is unavailable
-or invalid, the action fails rather than bypassing the age policy.
+or invalid, the action fails rather than bypassing the age policy. The same
+applies to the `VERSION` file read when `minimum_release_age` is empty: it must
+hold exactly one mise version such as `2026.12.5`. Either way the selected
+release must be at least 2025.11.11 (see
+[Oldest mise without a pinned `version`](#oldest-mise-without-a-pinned-version)).
 This input controls the mise binary; it does not set the release-age policy for
 tools installed by mise.
+
+## mise Environments (`MISE_ENV`)
+
+Set `mise_env` to pick the [mise environment](https://mise.jdx.dev/configuration/environments.html)
+the job uses:
+
+```yaml
+- uses: jdx/mise-action@v5
+  with:
+    mise_env: ci # loads mise.ci.toml on top of mise.toml
+- run: mise run test # also runs with MISE_ENV=ci
+```
+
+The action exports the value as `MISE_ENV`, so the cache key, `mise install`,
+and every later step in the job use the same configs. The input wins over a
+`MISE_ENV` that is already set.
+
+Setting `MISE_ENV` in `env:` on the action's step alone is not enough: the
+action installs and caches tools for that environment, but later steps do not
+see the variable and fall back to the base config. Job-level or workflow-level
+`env:` works too; the input is for when that is not available, such as a
+composite action that picks the environment from its own inputs:
+
+```yaml
+# .github/actions/setup/action.yml
+inputs:
+  haskell:
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@v5
+      with:
+        mise_env: ${{ inputs.haskell == 'true' && 'ci' || 'ci-no-haskell' }}
+```
 
 ## Environment and PATH Export
 
@@ -90,6 +164,34 @@ to subsequent workflow steps. PATH entries are added individually through
 `GITHUB_PATH`, so the runner's complete PATH is not copied into `GITHUB_ENV`.
 Set `export_path: false` to export regular environment variables without
 persisting mise's PATH changes.
+
+The directory of the mise binary the action verified is added last, so `mise`
+in later steps is that binary rather than a `mise` in a tool directory or in
+the shims directory.
+
+Values mise marks as redacted (`redact = true` or `redactions`) are masked in
+the log before anything is exported. This needs mise 2025.8.18 or later; with
+an older mise the action exports the variables without masking them and says
+so in the log. The action does not print the output of `mise env`, only how
+many variables it masked and exported and the PATH entries it adds.
+
+The export fails the step, and exports nothing, when `mise env --json` or
+`mise env --redacted --json` fails or
+reports a variable name that cannot be written to `GITHUB_ENV` (empty, or
+containing a line break, NUL, `=` or `<<`), or when `export_path` is on and
+the computed `PATH` contains a line break or NUL. If `mise env --paths` fails
+(an older mise may not have it), the action derives the PATH additions from the
+computed `PATH` instead and still exports. A PATH entry that
+`mise env --paths` reports but that is not in the computed `PATH` is skipped
+with a warning. Outside Windows only `PATH` is treated as the path; `path` or
+`Path` in `[env]` is exported as an ordinary variable.
+
+The `mise env` calls for the export run without `MISE_GITHUB_TOKEN` and
+`MISE_GITHUB_ENTERPRISE_TOKEN` unless `persist_github_token` is `true`, so a
+value that refers to `$MISE_GITHUB_TOKEN` does not get the action's token. This
+does not mean it gets what a later step has: a later step can still have a
+token from the job's `env`, or the separate credential you set in
+`persist_github_token`, which the export evaluation never sees.
 
 ## Outputs
 
@@ -176,7 +278,7 @@ The built-in cache uses GitHub's cache. To store the cache elsewhere (for exampl
     cache: false
 ```
 
-The path to cache is mise's data directory, `~/.local/share/mise` by default (`%LOCALAPPDATA%\mise` on Windows). The action uses the first of these that is set: its `mise_dir` input, then `MISE_DATA_DIR`, then `$XDG_DATA_HOME/mise`, then the default above. When `mise_dir` is set, the action also exports it as `MISE_DATA_DIR` so mise installs tools into the cached directory; mise's state directory is unaffected (set `MISE_STATE_DIR` to move it). If several are set, `path` must be the directory that wins in that order. Build the key from your config files as above (list every config name your repo uses, including environment-specific `mise.<env>.toml` files, since the key must change whenever the tools do), and add anything else that should invalidate it (`install_args`, `MISE_ENV`, the runner image).
+The path to cache is mise's data directory, `~/.local/share/mise` by default (`%LOCALAPPDATA%\mise` on Windows; `D:\mise` on GitHub-hosted Windows runners whose workspace is on `D:`, where it is faster to write than `C:`; set `mise_dir: C:\Users\runneradmin\AppData\Local\mise` to keep the old location). The action uses the first of these that is set: its `mise_dir` input, then `MISE_DATA_DIR`, then `$XDG_DATA_HOME/mise`, then the default above. When `mise_dir` is set, the action also exports it as `MISE_DATA_DIR` so mise installs tools into the cached directory; mise's state directory is unaffected (set `MISE_STATE_DIR` to move it). If several are set, `path` must be the directory that wins in that order. Build the key from your config files as above (list every config name your repo uses, including environment-specific `mise.<env>.toml` files, since the key must change whenever the tools do), and add anything else that should invalidate it (`install_args`, `MISE_ENV`, the runner image).
 
 ### Cache Validated Downloads
 
@@ -208,6 +310,34 @@ If you set `MISE_CACHE_DIR` to a different location, cache `downloads-cas` under
 
 This is a separate cache from the action's built-in installed-tools cache. The action's `cache-hit` output describes only its built-in cache and does not report hits from this external downloads cache.
 
+### Tools installed after the cache is saved
+
+The action saves its cache right after its own `mise install`. Tools that a later step installs are not in it, so every run installs them again. The action warns at the end of the job and names them. Two setups run into this:
+
+- **`install_args` followed by `mise run`:** by default `mise run` first installs every other missing tool in the config, not only those the task needs.
+- **[Lazy tools](https://mise.jdx.dev/dev-tools/shims.html#lazy-tools):** `mise install` skips them, and mise installs each one the first time it is used.
+
+The two work well together. Mark the tools that only some jobs need as `lazy`, and name the ones a job uses in `install_args`:
+
+```toml
+[tools]
+node = "24"
+cargo-deny = { version = "latest", lazy = true }
+```
+
+```yaml
+- uses: jdx/mise-action@v5
+  with:
+    install_args: node cargo-deny
+- run: mise run deny
+```
+
+`cargo-deny` is cached here, and `mise run` leaves out lazy tools that no step uses. Other options:
+
+- `install_args: --include-lazy` installs and caches every tool, lazy ones included.
+- `MISE_TASK_RUN_AUTO_INSTALL: "false"` in the job's `env:` stops `mise run` from installing the other tools, for tasks that don't need them.
+- `cache_save_post: true` saves the cache at the end of the job. It only covers tools used in the run that creates the cache: a run that restores an existing cache doesn't add to it.
+
 ### Release workflows
 
 Don't restore a cache in a workflow that publishes artifacts. A release job can restore caches written on the default branch, so a lower-trust workflow that can write there, such as one triggered by `pull_request_target`, `workflow_run` or `issue_comment` that runs untrusted code, can put files of an attacker's choosing into the release. An ordinary `pull_request` build only writes to its own merge-ref scope, which a release job doesn't restore. This action's cache holds installed tools. Turn it off in release jobs:
@@ -219,6 +349,12 @@ Don't restore a cache in a workflow that publishes artifacts. A release job can 
 ```
 
 Setting GitHub's `cache-mode: none` on the workflow or job also works. The action honors it, so it skips both restore and save, as do other steps that use the cache.
+
+### What the action checks in a restored cache
+
+The action only runs the mise binary after checking it against `sha256` or the signed checksums for its version, and it checks the restored `bin` directory before it reads or writes anything there: `bin` must be a real directory, and the files the action keeps in it (`mise`, `mise-version`, the saved checksums and, on Windows, `mise-shim.exe`) must be regular files of a sensible size, not links. Anything else at those names is deleted and mise is reinstalled; a binary that fails its check is replaced. On Windows other `mise.*` files in `bin` are deleted, since Windows would run `mise.com` or `mise.cmd` before `mise.exe`. A restore that turns the mise data directory into a link is ignored. With `cache_tasks`, the step fails if the task cache restore changed the verified binary. Programs the action starts itself (`tar`, `zstd`, `curl`, ...) are never looked up in the mise data directory.
+
+None of this covers the installed tools, plugins and shims a cache brings back: mise runs those as they are, which is why release jobs should not restore the cache. The task cache archive can also write files anywhere the runner user can, which is how `@actions/cache` extracts every archive.
 
 ### Template Variables in Cache Keys
 
@@ -237,8 +373,8 @@ Available template variables:
 - `{{cache_key_prefix}}` - The cache key prefix (from `cache_key_prefix` input or default)
 - `{{platform}}` - The target platform, including the runner image (e.g., "linux-x64-ubuntu24", "macos-arm64-macos15", "linux-x64-self-hosted"). The trailing segment is `process.env.ImageOS` on github-hosted runners and falls back to `"self-hosted"` elsewhere — preventing cache collisions when the same repo runs on different runner providers (github-hosted, namespace.so, self-hosted).
 - `{{file_hash}}` - Hash of all mise configuration files
-- `{{mise_env}}` - The MISE_ENV environment variable value
-- `{{install_args_hash}}` - SHA256 hash of the sorted tools from install args
+- `{{mise_env}}` - The `MISE_ENV` value (from the `mise_env` input or the environment)
+- `{{install_args_hash}}` - SHA256 hash of the sorted tools from install args, plus any flags that change which tools are installed, such as `--before` or `--include-lazy` (not `--jobs`, `--locked` or `--verbose`)
 - `{{bootstrap_hash}}` - SHA256 hash of bootstrap mode, skip list, and args
 - `{{plugins_hash}}` - SHA256 hash of the `plugins` input (empty when unset)
 - `{{cache_period}}` - The current `cache_max_age_days` period number (empty when that is `0`)
@@ -282,7 +418,7 @@ Two ways to avoid the re-download:
      MISE_CARGO_HOME: /home/runner/.local/share/mise/cargo
    ```
 
-   These are the Linux paths (macOS runners use `/Users/runner/...`). On Windows the action caches `%LOCALAPPDATA%\mise` by default, so on GitHub-hosted Windows runners use `C:\Users\runneradmin\AppData\Local\mise\rustup` and `C:\Users\runneradmin\AppData\Local\mise\cargo` (on other runners, the same paths under that runner's `%LOCALAPPDATA%`). If you customize `mise_dir`, `MISE_DATA_DIR`, or `XDG_DATA_HOME`, keep these paths under the same directory.
+   These are the Linux paths (macOS runners use `/Users/runner/...`). On GitHub-hosted Windows runners whose workspace is on `D:`, the action caches `D:\mise` by default, so use `D:\mise\rustup` and `D:\mise\cargo`. On other Windows runners it caches `%LOCALAPPDATA%\mise`, so use the same paths under that runner's `%LOCALAPPDATA%`. If you customize `mise_dir`, `MISE_DATA_DIR`, or `XDG_DATA_HOME`, keep these paths under the same directory.
 
 2. Cache the Rust build outputs separately. A Rust cache such as [Swatinem/rust-cache](https://github.com/Swatinem/rust-cache) caches the cargo registry and `target/`, not the toolchain, so it works alongside mise managing Rust: mise reinstalls the toolchain on each run (see above) and the cache covers the expensive part. If you would rather not download the toolchain at all, install Rust with `rustup` (or a dedicated action) and remove `rust` from `mise.toml` / `.tool-versions` (or keep it only in a config the CI job doesn't use, for example behind `MISE_ENV`), because the action runs `mise install` by default and would otherwise install Rust through mise and cache its install record again.
 
@@ -323,7 +459,31 @@ When installing tools hosted on GitHub (like `gh`, `node`, `bun`, etc.), mise ne
     # your other configuration
 ```
 
-**Note:** The action automatically uses `${{ github.token }}` as the default, so in most cases you don't need to explicitly provide it. However, if you encounter rate limit errors, make sure the token is being passed correctly.
+**Note:** On github.com the action uses `${{ github.token }}` by default, so in most cases you don't need to explicitly provide it. However, if you encounter rate limit errors, make sure the token is being passed correctly.
+
+### GitHub Enterprise Server
+
+The behavior in this section needs a release newer than v5.6.0.
+
+On GitHub Enterprise Server and other hosts that run Actions, `${{ github.token }}` belongs to that server and github.com rejects it, so `github_token` defaults to empty there. Most tools are downloaded from github.com, so pass a github.com token, stored as a secret, to avoid rate limits:
+
+```yaml
+- uses: jdx/mise-action@v5
+  with:
+    github_token: ${{ secrets.GH_DOTCOM_TOKEN }}
+```
+
+Tools installed from your own server (for example a `github:` tool with `api_url` set) need no setup: the action passes that server's `${{ github.token }}` to mise as `MISE_GITHUB_ENTERPRISE_TOKEN`, which mise does not send to github.com. For your own server, mise prefers this variable over `MISE_GITHUB_TOKEN`, so to use a different token there, for example to read other private repositories, set it yourself or pass it as `github_server_token`:
+
+```yaml
+- uses: jdx/mise-action@v5
+  with:
+    github_server_token: ${{ secrets.GHES_TOKEN }}
+```
+
+With `persist_github_token: true`, `MISE_GITHUB_ENTERPRISE_TOKEN` is also exported to later steps.
+
+mise also reads `GITHUB_TOKEN` and `GITHUB_API_TOKEN` for github.com. When you give no github.com token, the action removes either one from its own mise commands if it holds the server's token, including the automatic one when you override `github_server_token`. Later steps still see your variables, so do not put the server's token in them for steps that run mise.
 
 ### GitHub token persistence (unreleased)
 
@@ -370,6 +530,10 @@ This auto-detection is intended for repo-managed config files. If you provide
 `mise_toml` or `tool_versions` inputs, the action does not automatically force
 locked mode.
 
+A lock file can also be a symlink to a lock file elsewhere. `--locked` needs
+mise 2025.11.11 or later; if `version` pins an older mise, the action warns that
+the lock file is not enforced and runs a plain install.
+
 ## Monorepo installs
 
 When the mise configuration defines `[monorepo].config_roots`, the action
@@ -392,6 +556,85 @@ When a repo mise lock file is present, the action automatically runs
 `mise --locked bootstrap`. `install_args` cannot be combined with
 `bootstrap: true`; use `bootstrap_skip` and `bootstrap_args` for bootstrap
 customization.
+
+## Upgrade pull requests (unreleased)
+
+`jdx/mise-action/upgrade` runs [`mise upgrade --pr`](https://mise.jdx.dev/dev-tools/upgrade-prs.html),
+which keeps your tools and dependencies current with pull requests. It checks
+out the repository, installs mise, creates the publishing token, and redoes a
+pull request when someone ticks its rebase box, including one with merge
+conflicts. This is the whole workflow:
+
+```yaml
+name: mise-upgrade
+on:
+  schedule:
+    - cron: "21 13 * * 1"
+  # Someone ticked the rebase box of an upgrade pull request.
+  issue_comment:
+    types: [edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# One run at a time, without replacing a rebase that is waiting. Comment edits
+# that tick no rebase box get a group of their own, so they never queue here.
+concurrency:
+  group: >-
+    mise-upgrade${{ github.event_name == 'issue_comment' &&
+    (github.event.comment.user.id != github.event.issue.user.id ||
+    !contains(github.event.comment.body, '- [x] <!-- mise rebase -->') ||
+    contains(github.event.changes.body.from, '- [x] <!-- mise rebase -->')) &&
+    format('-{0}', github.run_id) || '' }}
+  queue: max
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: jdx/mise-action/upgrade@v5
+        with:
+          app_client_id: ${{ vars.APP_CLIENT_ID }}
+          app_private_key: ${{ secrets.APP_PRIVATE_KEY }}
+```
+
+What goes into each pull request, and whether it merges by itself, is set by
+`[upgrade_prs]` in `mise.toml`. Without `[upgrade_prs]` groups, pass
+`args: --bump` to also move the versions `mise.toml` asks for.
+
+- **Token.** The [GitHub App](https://docs.github.com/en/apps/creating-github-apps)
+  needs read and write access to contents and pull requests, and to workflows if
+  you set `update_workflows: true` so mise can update the actions in
+  `.github/workflows`. Without an app, the action publishes with the workflow's
+  own token: give the workflow `contents: write` and `pull-requests: write`, and
+  allow GitHub Actions to create pull requests in the repository settings. Pull
+  requests opened that way do not start your other workflows. To publish with a
+  personal access token instead, pass it as `token`.
+- **What the tools can read.** mise keeps the token that publishes away from the
+  tools it runs. When you publish with an app or a token of your own, the action
+  gives those tools the workflow's own token through `gh`, because arbitre and
+  gh-actions-lock ask GitHub about releases. Keep the workflow's `permissions`
+  at `read`, as above, so that token cannot change anything.
+- **Some groups daily, the rest weekly.** Schedule the workflow every day
+  (`cron: "21 13 * * *"`) and set `daily_groups: aube,cargo-mine`. The other
+  groups run on `weekly_day`, which is `monday` by default. The day is read in
+  UTC when the job starts, so keep the schedule away from midnight UTC.
+- **Rebase box.** mise 2026.12.16 and newer post the box as a comment. The
+  action does not read the box older releases put in the description, so an
+  earlier `version` has no working box. Every other comment edit in the repository starts a run
+  that ends after its first step. Set `branch_prefix` if you changed
+  `upgrade_prs.branch_prefix`. The box works only on pull requests to the
+  repository's default branch, because the run installs the tools of the base
+  branch's `mise.toml` in the job that holds the app's token. Only a box
+  commented by the account that opened the pull request counts, so after
+  switching to a GitHub App, it does nothing on the pull requests opened before.
+- **Installed tools.** The action installs the tools in `mise.toml` first,
+  because dependency upgrades run package managers such as npm or cargo.
+
+The action runs on `schedule`, `workflow_dispatch` and `issue_comment`, and
+fails on other events. It is not available on GitHub Enterprise Server.
 
 ## Alternative Installation
 

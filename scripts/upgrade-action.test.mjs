@@ -1,0 +1,256 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { delimiter, join } from 'node:path'
+import process from 'node:process'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const script = name => fileURLToPath(new URL(`../upgrade/${name}`, import.meta.url))
+const skip = process.platform === 'win32'
+const TICKED = '- [x] <!-- mise rebase --> Rebase'
+const TICKED_UPPER = TICKED.replace('[x]', '[X]')
+const UNTICKED = '- [ ] <!-- mise rebase --> Rebase'
+
+async function run(name, { event, ...vars }, stubs = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'mise-upgrade-'))
+  try {
+    for (const [bin, body] of Object.entries(stubs)) {
+      writeFileSync(join(dir, bin), `#!/bin/sh\n${body}\n`)
+      chmodSync(join(dir, bin), 0o755)
+    }
+    const output = join(dir, 'output')
+    writeFileSync(output, '')
+    if (event) writeFileSync(join(dir, 'event.json'), JSON.stringify(event))
+    const child = spawn('bash', [script(name)], {
+      env: {
+        PATH: `${dir}${delimiter}${process.env.PATH}`,
+        GITHUB_OUTPUT: output,
+        GITHUB_EVENT_PATH: join(dir, 'event.json'),
+        GITHUB_REPOSITORY: 'acme/app',
+        ...vars
+      }
+    })
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', data => (stdout += data))
+    child.stderr.on('data', data => (stderr += data))
+    const [code] = await once(child, 'close')
+    return { code, stdout, stderr, output: readFileSync(output, 'utf8') }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function edit(change = {}) {
+  return {
+    action: 'edited',
+    issue: { number: 7, user: { id: 1 }, pull_request: {} },
+    comment: { user: { id: 1 }, body: TICKED },
+    changes: { body: { from: UNTICKED } },
+    sender: { type: 'User' },
+    repository: { default_branch: 'main' },
+    ...change
+  }
+}
+
+async function request(event, pull, env = {}) {
+  const seen = []
+  const server = createServer((req, res) => {
+    seen.push(req.url)
+    res.end(JSON.stringify(pull))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const result = await run('request.sh', {
+      GITHUB_EVENT_NAME: 'issue_comment',
+      GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
+      TOKEN: 't',
+      BRANCH_PREFIX: 'mise/upgrade',
+      event,
+      ...env
+    })
+    return { ...result, seen }
+  } finally {
+    server.close()
+  }
+}
+
+const pull = (repo, ref, base = 'main') => ({
+  head: { ref, repo: { full_name: repo } },
+  base: { ref: base }
+})
+
+test('a ticked rebase box runs from the base branch', { skip }, async () => {
+  for (const body of [TICKED, TICKED_UPPER]) {
+    const event = edit({ comment: { user: { id: 1 }, body } })
+    const { output, seen } = await request(event, pull('acme/app', 'mise/upgrade-node'))
+    assert.equal(output, 'run=true\nrebase=7\nref=refs/heads/main\n')
+    assert.deepEqual(seen, ['/repos/acme/app/pulls/7'])
+  }
+})
+
+test('any other comment edit does nothing', { skip }, async () => {
+  const edits = {
+    'an issue': edit({ issue: { number: 7, user: { id: 1 } } }),
+    "someone else's comment": edit({ comment: { user: { id: 2 }, body: TICKED } }),
+    'a bot': edit({ sender: { type: 'Bot' } }),
+    'a box left unticked': edit({ comment: { user: { id: 1 }, body: UNTICKED } }),
+    'a box that was already ticked': edit({ changes: { body: { from: TICKED } } }),
+    'a tick that only changed case': edit({ changes: { body: { from: TICKED_UPPER } } }),
+    'an edit that kept the body': edit({ changes: {} }),
+    'a new comment': edit({ action: 'created' })
+  }
+  await Promise.all(
+    Object.entries(edits).map(async ([name, event]) => {
+      const { code, output, seen } = await request(event, {})
+      assert.equal(code, 0, name)
+      assert.equal(output, 'run=false\n', name)
+      assert.deepEqual(seen, [], name)
+    })
+  )
+})
+
+test('a box on a fork or on another branch is refused', { skip }, async () => {
+  for (const other of [pull('evil/app', 'mise/upgrade'), pull('acme/app', 'feature')]) {
+    const { code, output, stderr } = await request(edit(), other)
+    assert.equal(code, 1)
+    assert.equal(output, '')
+    assert.match(stderr, /#7 is not from a mise\/upgrade\* branch/)
+  }
+})
+
+test('a box on a pull request to another base branch is refused', { skip }, async () => {
+  const cases = [
+    [edit(), 'someone/base'],
+    [edit({ repository: { default_branch: 'trunk' } }), 'main'],
+    [edit({ repository: undefined }), 'main']
+  ]
+  for (const [event, base] of cases) {
+    const { code, output, stderr } = await request(
+      event,
+      pull('acme/app', 'mise/upgrade-node', base)
+    )
+    assert.equal(code, 1)
+    assert.equal(output, '')
+    assert.match(stderr, /works only on pull requests to the default branch/)
+  }
+})
+
+test('schedules and manual runs go ahead, other events fail', { skip }, async () => {
+  for (const name of ['schedule', 'workflow_dispatch']) {
+    assert.equal((await run('request.sh', { GITHUB_EVENT_NAME: name })).output, 'run=true\n')
+  }
+  const other = await run('request.sh', { GITHUB_EVENT_NAME: 'pull_request_target' })
+  assert.equal(other.code, 1)
+  assert.match(other.stderr, /not pull_request_target/)
+})
+
+test('an app without its key fails', { skip }, async () => {
+  const { code, stderr } = await run('request.sh', {
+    GITHUB_EVENT_NAME: 'schedule',
+    APP_CLIENT_ID: 'Iv1',
+    HAS_APP_PRIVATE_KEY: 'false'
+  })
+  assert.equal(code, 1)
+  assert.match(stderr, /app_private_key is empty/)
+})
+
+test('a key without its app fails', { skip }, async () => {
+  const { code, output, stderr } = await run('request.sh', {
+    GITHUB_EVENT_NAME: 'schedule',
+    APP_CLIENT_ID: '',
+    HAS_APP_PRIVATE_KEY: 'true'
+  })
+  assert.equal(code, 1)
+  assert.equal(output, '')
+  assert.match(stderr, /app_client_id is empty/)
+})
+
+async function upgrade(env, today = 'Tuesday') {
+  const result = await run(
+    'upgrade.sh',
+    { GITHUB_EVENT_NAME: 'schedule', WEEKLY_DAY: 'monday', ...env },
+    { mise: 'printf "%s|" "$@"', date: `echo ${today}` }
+  )
+  return { ...result, args: result.stdout.split('|').slice(0, -1) }
+}
+
+test('picks the groups to run', { skip }, async () => {
+  const all = ['upgrade', '--pr']
+  const daily = [...all, '--group', 'aube', '--group', 'cargo-*']
+  const DAILY_GROUPS = 'aube, cargo-*'
+  assert.deepEqual((await upgrade({})).args, all)
+  assert.deepEqual((await upgrade({ DAILY_GROUPS })).args, daily)
+  assert.deepEqual((await upgrade({ DAILY_GROUPS }, 'Monday')).args, all)
+  assert.deepEqual((await upgrade({ DAILY_GROUPS, WEEKLY_DAY: 'Tuesday' })).args, all)
+  assert.deepEqual((await upgrade({ DAILY_GROUPS, GITHUB_EVENT_NAME: 'workflow_dispatch' })).args, all)
+  assert.deepEqual((await upgrade({ DAILY_GROUPS, GROUPS_INPUT: 'npm' }, 'Monday')).args, [...all, '--group', 'npm'])
+  assert.deepEqual((await upgrade({ DAILY_GROUPS, REBASE: '7', ARGS: '--bump  --deps' })).args, [
+    ...all, '--bump', '--deps', '--pr-rebase', '7'
+  ])
+})
+
+test('refuses inputs that name nothing', { skip }, async () => {
+  assert.match((await upgrade({ GROUPS_INPUT: ' , ' })).stderr, /groups names no group/)
+  assert.match((await upgrade({ DAILY_GROUPS: 'a', WEEKLY_DAY: '2' })).stderr, /weekly_day must be/)
+})
+
+test('gives the tools the read-only token when another one publishes', { skip }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mise-upgrade-gh-'))
+  const stubs = {
+    gh: 'echo "gh $* token=$(cat) vars=$GITHUB_TOKEN$GH_TOKEN" >"$GH_CONFIG_DIR/login"',
+    mise: '[ -z "$GH_CONFIG_DIR" ] || cat "$GH_CONFIG_DIR/login"; echo "mise read=$READ_TOKEN publish=$GITHUB_TOKEN"'
+  }
+  const vars = {
+    GITHUB_EVENT_NAME: 'schedule',
+    GITHUB_SERVER_URL: 'https://github.com',
+    RUNNER_TEMP: dir,
+    READ_TOKEN: 'reads'
+  }
+  try {
+    const own = await run('upgrade.sh', { ...vars, GITHUB_TOKEN: 'publishes' }, stubs)
+    assert.equal(own.code, 0)
+    assert.equal(
+      own.stdout,
+      'gh auth login --hostname github.com --with-token --insecure-storage token=reads vars=\n' +
+        'mise read= publish=publishes\n'
+    )
+    assert.doesNotMatch(own.stderr, /reads|publishes/)
+    assert.deepEqual(readdirSync(dir), [])
+
+    // The login goes when mise fails too, and the step still fails.
+    const failed = await run(
+      'upgrade.sh',
+      { ...vars, GITHUB_TOKEN: 'publishes' },
+      { ...stubs, mise: 'exit 3' }
+    )
+    assert.equal(failed.code, 3)
+    assert.deepEqual(readdirSync(dir), [])
+
+    // Without a login of its own, the run keeps the one the runner has.
+    const kept = { ...vars, GITHUB_TOKEN: 'publishes', GH_CONFIG_DIR: '/runner/gh' }
+    const mise = 'echo "gh=$GH_CONFIG_DIR read=$READ_TOKEN"'
+    for (const [env, gh] of [
+      [kept, 'exit 1'],
+      [{ ...kept, RUNNER_TEMP: join(dir, 'missing') }, stubs.gh]
+    ]) {
+      const fallback = await run('upgrade.sh', env, { gh, mise })
+      assert.equal(fallback.code, 0)
+      assert.match(fallback.stdout, /::warning::gh could not log in/)
+      assert.match(fallback.stdout, /^gh=\/runner\/gh read=$/m)
+      assert.deepEqual(readdirSync(dir), [])
+    }
+
+    // The workflow's own token publishes, so no tool may see it.
+    const same = await run('upgrade.sh', { ...vars, GITHUB_TOKEN: 'reads' }, stubs)
+    assert.equal(same.code, 0)
+    assert.equal(same.stdout, 'mise read= publish=reads\n')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

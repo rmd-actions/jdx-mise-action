@@ -90,7 +90,7 @@ THE SOFTWARE.
 ---
 
 Name: undici
-Version: 6.29.1
+Version: 6.29.2
 License: MIT
 Private: false
 Description: An HTTP/1.1 client, written from scratch for Node.js
@@ -233,7 +233,7 @@ SOFTWARE.
 ---
 
 Name: brace-expansion
-Version: 5.0.12
+Version: 5.1.6
 License: MIT
 Private: false
 Description: Brace expansion as known from sh/bash
@@ -336,7 +336,7 @@ software or this license, under any kind of legal claim._**
 ---
 
 Name: semver
-Version: 7.8.5
+Version: 7.8.6
 License: ISC
 Private: false
 Description: The semantic version parser used by npm.
@@ -386,7 +386,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ---
 
 Name: @typespec/ts-http-runtime
-Version: 0.3.9
+Version: 0.3.11
 License: null
 Private: false
 
@@ -834,14 +834,14 @@ SOFTWARE.
 ---
 
 Name: @azure/core-client
-Version: 1.11.1
+Version: 1.11.2
 License: null
 Private: false
 
 ---
 
 Name: fast-xml-parser
-Version: 5.11.2
+Version: 5.12.2
 License: MIT
 Private: false
 Description: Validate XML, Parse XML, Build XML without C/C++ based libraries
@@ -885,7 +885,7 @@ Author: Amit Gupta (https://solothought.com)
 ---
 
 Name: xml-naming
-Version: 0.3.0
+Version: 0.3.1
 License: MIT
 Private: false
 Description: Validates XML name productions — Name, NCName, QName, NMToken, NMTokens — for XML 1.0 and 1.1
@@ -1022,7 +1022,7 @@ SOFTWARE.
 ---
 
 Name: is-unsafe
-Version: 2.0.2
+Version: 2.0.4
 License: MIT
 Private: false
 Description: Zero-dependency, DOM-free, pure predicate for detecting unsafe strings across HTML, XML, SVG, SQL, SHELL, and REGEX contexts
@@ -1056,7 +1056,7 @@ SOFTWARE.
 ---
 
 Name: fast-xml-builder
-Version: 1.3.1
+Version: 1.3.4
 License: MIT
 Private: false
 Description: Build XML from JSON without C/C++ based libraries
@@ -1090,37 +1090,9 @@ SOFTWARE.
 ---
 
 Name: @azure/core-xml
-Version: 1.6.0
-License: MIT
+Version: 1.6.1
+License: null
 Private: false
-Description: Core library for interacting with XML payloads
-Repository: git+https://github.com/Azure/azure-sdk-for-js
-Homepage: https://github.com/Azure/azure-sdk-for-js/tree/main/sdk/core/core-xml/README.md
-Author: Microsoft Corporation
-License Text:
-===
-
-Copyright (c) Microsoft Corporation.
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ---
 
@@ -1718,7 +1690,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ---
 
 Name: sigstore
-Version: 5.0.0
+Version: 5.0.3
 License: Apache-2.0
 Private: false
 Description: code-signing for npm packages
@@ -1934,7 +1906,7 @@ License Text:
 ---
 
 Name: @sigstore/bundle
-Version: 5.0.0
+Version: 5.0.1
 License: Apache-2.0
 Private: false
 Description: Sigstore bundle type
@@ -2366,7 +2338,7 @@ License Text:
 ---
 
 Name: @sigstore/sign
-Version: 5.0.0
+Version: 5.1.3
 License: Apache-2.0
 Private: false
 Description: Sigstore signing library
@@ -2582,7 +2554,7 @@ License Text:
 ---
 
 Name: @sigstore/core
-Version: 4.0.1
+Version: 4.0.2
 License: Apache-2.0
 Private: false
 Description: Base library for Sigstore
@@ -2830,7 +2802,7 @@ THE SOFTWARE.
 ---
 
 Name: make-fetch-happen
-Version: 16.0.1
+Version: 16.0.2
 License: ISC
 Private: false
 Description: Opinionated, caching, retrying fetch client
@@ -2994,7 +2966,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ---
 
 Name: minipass-fetch
-Version: 6.0.0
+Version: 6.0.1
 License: MIT
 Private: false
 Description: An implementation of window.fetch in Node.js using Minipass streams
@@ -3297,7 +3269,7 @@ software or this license, under any kind of legal claim.***
 ---
 
 Name: cacache
-Version: 21.0.1
+Version: 21.0.2
 License: ISC
 Private: false
 Description: Fast, fault-tolerant, cross-platform, disk-based, data-agnostic, content-addressable cache.
@@ -3414,7 +3386,7 @@ USE OR PERFORMANCE OF THIS SOFTWARE.
 ---
 
 Name: lru-cache
-Version: 11.5.3
+Version: 11.6.6
 License: BlueOak-1.0.0
 Private: false
 Description: A cache object that deletes the least-recently-used items.
@@ -3511,7 +3483,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ---
 
 Name: glob
-Version: 13.0.6
+Version: 14.0.9
 License: BlueOak-1.0.0
 Private: false
 Description: the most correct and second fastest glob implementation in JavaScript
@@ -3670,7 +3642,7 @@ Author: Nathan Rajlich <nathan@tootallnate.net> (http://n8.io/)
 ---
 
 Name: socks
-Version: 2.8.10
+Version: 2.8.11
 License: MIT
 Private: false
 Description: Fully featured SOCKS proxy client supporting SOCKSv4, SOCKSv4a, and SOCKSv5. Includes Bind and Associate functionality.
@@ -3742,7 +3714,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ---
 
 Name: ip-address
-Version: 10.7.5
+Version: 10.7.8
 License: MIT
 Private: false
 Description: A library for parsing IPv4 and IPv6 IP addresses in node and the browser.
@@ -3829,7 +3801,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ---
 
 Name: @sigstore/tuf
-Version: 5.0.0
+Version: 5.0.2
 License: Apache-2.0
 Private: false
 Description: Client for the Sigstore TUF repository
@@ -4045,7 +4017,7 @@ License Text:
 ---
 
 Name: tuf-js
-Version: 6.0.0
+Version: 6.0.3
 License: MIT
 Private: false
 Description: JavaScript implementation of The Update Framework (TUF)
@@ -4080,7 +4052,7 @@ SOFTWARE.
 ---
 
 Name: @tufjs/models
-Version: 5.0.0
+Version: 5.0.3
 License: MIT
 Private: false
 Description: TUF metadata models
@@ -4150,7 +4122,7 @@ SOFTWARE.
 ---
 
 Name: @sigstore/verify
-Version: 4.1.2
+Version: 4.1.5
 License: Apache-2.0
 Private: false
 Description: Verification of Sigstore signatures
@@ -4161,7 +4133,7 @@ Author: bdehamer@github.com
 ---
 
 Name: packslip
-Version: 1.11.0
+Version: 1.12.1
 License: MIT
 Private: false
 Description: Verify a packslip release bundle and the files downloaded from it
@@ -4171,7 +4143,7 @@ Homepage: https://packslip.dev/docs/verify-js/
 ---
 
 Name: p-map
-Version: 7.1.1
+Version: 7.1.2
 License: MIT
 Private: false
 Description: Map over promises concurrently

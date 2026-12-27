@@ -1,7 +1,153 @@
 # Changelog
 
 ---
-## [5.2.5](https://github.com/jdx/mise-action/compare/v5.2.4..v5.2.5) - 2026-10-30
+## [5.7.1](https://github.com/jdx/mise-action/compare/v5.7.0..v5.7.1) - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- **(upgrade)** give update tools a read token when another token publishes (#799) by [@jdx](https://github.com/jdx) in [#799](https://github.com/jdx/mise-action/pull/799)
+- include install flags in the cache key and warn about uncached tools (#804) by [@jdx](https://github.com/jdx) in [#804](https://github.com/jdx/mise-action/pull/804)
+
+### 📚 Documentation
+
+- tell agents to end fix replies with a 👍 request (#796) by [@jdx](https://github.com/jdx) in [#796](https://github.com/jdx/mise-action/pull/796)
+
+### ⚙️ Miscellaneous Tasks
+
+- drop the MISE_CEILING_PATHS workaround from the OSS Scanner workflow (#794) by [@jdx](https://github.com/jdx) in [#794](https://github.com/jdx/mise-action/pull/794)
+- let the OSS Scanner's cached run pass offline (#797) by [@jdx](https://github.com/jdx) in [#797](https://github.com/jdx/mise-action/pull/797)
+- restore the release label when updating a release PR (#798) by [@jdx](https://github.com/jdx) in [#798](https://github.com/jdx/mise-action/pull/798)
+
+---
+## [5.7.0](https://github.com/jdx/mise-action/compare/v5.6.2..v5.7.0) - 2026-12-23
+
+### 🚀 Features
+
+- add an upgrade action for mise upgrade pull requests (#792) by [@jdx](https://github.com/jdx) in [#792](https://github.com/jdx/mise-action/pull/792)
+
+### ⚙️ Miscellaneous Tasks
+
+- replace jactionlint with arbitre (#787) by [@jdx](https://github.com/jdx) in [#787](https://github.com/jdx/mise-action/pull/787)
+- use the hk arbitre builtin (#789) by [@jdx](https://github.com/jdx) in [#789](https://github.com/jdx/mise-action/pull/789)
+- set minimum_release_age = "0s" for arbitre (#791) by [@jdx](https://github.com/jdx) in [#791](https://github.com/jdx/mise-action/pull/791)
+
+---
+## [5.6.2](https://github.com/jdx/mise-action/compare/v5.6.1..v5.6.2) - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- stop the unsigned release index from choosing an unverified or outdated mise (#776) by [@jdx](https://github.com/jdx) in [#776](https://github.com/jdx/mise-action/pull/776)
+- check the restored mise bin directory before trusting it (#781) by [@jdx](https://github.com/jdx) in [#781](https://github.com/jdx/mise-action/pull/781)
+- verify the mise binary before installing it when sha256 is set (#777) by [@jdx](https://github.com/jdx) in [#777](https://github.com/jdx/mise-action/pull/777)
+- limit the size and duration of curl and wget downloads (#780) by [@jdx](https://github.com/jdx) in [#780](https://github.com/jdx/mise-action/pull/780)
+- verify packslips with an empty TUF cache and skip unsafe task cache paths (#778) by [@jdx](https://github.com/jdx) in [#778](https://github.com/jdx/mise-action/pull/778)
+- mask and validate the exported mise environment before writing it (#779) by [@jdx](https://github.com/jdx) in [#779](https://github.com/jdx/mise-action/pull/779)
+
+### ⚙️ Miscellaneous Tasks
+
+- look the mise_env cache up again when the first restore misses (#782) by [@jdx](https://github.com/jdx) in [#782](https://github.com/jdx/mise-action/pull/782)
+
+---
+## [5.6.1](https://github.com/jdx/mise-action/compare/v5.6.0..v5.6.1) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- do not send the server token to github.com on GitHub Enterprise (#774) by [@jdx](https://github.com/jdx) in [#774](https://github.com/jdx/mise-action/pull/774)
+
+---
+## [5.6.0](https://github.com/jdx/mise-action/compare/v5.5.0..v5.6.0) - 2026-12-07
+
+### 🚀 Features
+
+- cache mise task artifacts with cache_tasks (#771) by [@jdx](https://github.com/jdx) in [#771](https://github.com/jdx/mise-action/pull/771)
+
+---
+## [5.5.0](https://github.com/jdx/mise-action/compare/v5.4.0..v5.5.0) - 2026-12-01
+
+### 🚀 Features
+
+- add min_version input to replace a cached mise older than a given release (#764) by [@jdx](https://github.com/jdx) in [#764](https://github.com/jdx/mise-action/pull/764)
+
+### 📚 Documentation
+
+- add SECURITY.md (#761) by [@jdx](https://github.com/jdx) in [#761](https://github.com/jdx/mise-action/pull/761)
+
+### ⚙️ Miscellaneous Tasks
+
+- add OSS Scanner build files (#758) by [@jdx](https://github.com/jdx) in [#758](https://github.com/jdx/mise-action/pull/758)
+- run the action in the OSS Scanner image with jactionlint run (#760) by [@jdx](https://github.com/jdx) in [#760](https://github.com/jdx/mise-action/pull/760)
+- load hk config from hk: modules and bump hk to 2.15.0 (#763) by [@jdx](https://github.com/jdx) in [#763](https://github.com/jdx/mise-action/pull/763)
+
+---
+## [5.4.0](https://github.com/jdx/mise-action/compare/v5.3.0..v5.4.0) - 2026-11-28
+
+### 🚀 Features
+
+- **(windows)** use the workspace drive for mise on hosted runners (#756) by [@jdx](https://github.com/jdx) in [#756](https://github.com/jdx/mise-action/pull/756)
+
+### 🐛 Bug Fixes
+
+- always run the verified mise binary (#753) by [@jdx](https://github.com/jdx) in [#753](https://github.com/jdx/mise-action/pull/753)
+
+### ⚙️ Miscellaneous Tasks
+
+- **(entire)** remove trail runners by [@jdx](https://github.com/jdx) in [bf055ba](https://github.com/jdx/mise-action/commit/bf055ba34eaa1103802de468d31eca5758b9a003)
+- **(renovate)** ignore github-actions[bot] commits so Renovate keeps rebasing (#757) by [@jdx](https://github.com/jdx) in [#757](https://github.com/jdx/mise-action/pull/757)
+- add GitHub Actions workflow lockfile by [@claude](https://github.com/claude) in [c01bfd3](https://github.com/jdx/mise-action/commit/c01bfd34ae6dbd79eca9dbbe092f76b226cc01be)
+
+### New Contributors
+
+* @claude made their first contribution
+* @ made their first contribution
+
+---
+## [5.3.0](https://github.com/jdx/mise-action/compare/v5.2.10..v5.3.0) - 2026-11-21
+
+### 🚀 Features
+
+- add mise_env input that exports MISE_ENV to later steps (#745) by [@jdx](https://github.com/jdx) in [#745](https://github.com/jdx/mise-action/pull/745)
+
+---
+## [5.2.10](https://github.com/jdx/mise-action/compare/v5.2.9..v5.2.10) - 2026-11-18
+
+### 🐛 Bug Fixes
+
+- **(download)** keep curl's --write-out free of newlines (#744) by [@jdx](https://github.com/jdx) in [#744](https://github.com/jdx/mise-action/pull/744)
+
+### ⚙️ Miscellaneous Tasks
+
+- skip dependency and CI fixes when auto-merging release PRs (#741) by [@jdx](https://github.com/jdx) in [#741](https://github.com/jdx/mise-action/pull/741)
+
+---
+## [5.2.9](https://github.com/jdx/mise-action/compare/v5.2.8..v5.2.9) - 2026-11-15
+
+### 🐛 Bug Fixes
+
+- **(ci)** pass App client ID to aube-lock (#739) by [@jdx](https://github.com/jdx) in [#739](https://github.com/jdx/mise-action/pull/739)
+
+---
+## [5.2.8](https://github.com/jdx/mise-action/compare/v5.2.7..v5.2.8) - 2026-11-12
+
+### 🐛 Bug Fixes
+
+- **(windows)** install mise when MISE_DATA_DIR is on another drive (#732) by [@jdx](https://github.com/jdx) in [#732](https://github.com/jdx/mise-action/pull/732)
+
+---
+## [5.2.7](https://github.com/jdx/mise-action/compare/v5.2.6..v5.2.7) - 2026-11-06
+
+### 🐛 Bug Fixes
+
+- retry transient download failures with backoff and report the HTTP status (#722) by [@jdx](https://github.com/jdx) in [#722](https://github.com/jdx/mise-action/pull/722)
+
+---
+## [5.2.6](https://github.com/jdx/mise-action/compare/v5.2.5..v5.2.6) - 2026-11-02
+
+### 🐛 Bug Fixes
+
+- exit after run and post so a failed cache restore can't hang the step (#718) by [@jdx](https://github.com/jdx) in [#718](https://github.com/jdx/mise-action/pull/718)
+
+---
+## [5.2.5](https://github.com/jdx/mise-action/compare/v5.2.4..v5.2.5) - 2026-10-31
 
 ### 🔍 Other Changes
 

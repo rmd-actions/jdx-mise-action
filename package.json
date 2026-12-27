@@ -1,7 +1,7 @@
 {
   "name": "mise-action",
   "description": "mise tool setup action",
-  "version": "5.2.5",
+  "version": "5.7.1",
   "author": "jdx",
   "type": "module",
   "private": true,
@@ -38,7 +38,7 @@
     "@actions/glob": "^0.7.0",
     "@actions/io": "^3.0.0",
     "handlebars": "^4.7.8",
-    "packslip": "1.11.0"
+    "packslip": "1.12.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -56,7 +56,7 @@
     "jest": "^30",
     "js-yaml": "^5.0.0",
     "rimraf": "^6.0.0",
-    "rollup": "^4.0.0",
+    "rollup": "^5.0.0",
     "rollup-plugin-license": "^3.7.1",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.16.0"
